@@ -176,8 +176,20 @@ export function isValidMediaRef(value: string): boolean {
   return false;
 }
 
+/**
+ * Ảnh được lưu trong bucket public `room-media` của Supabase.
+ * Trình duyệt tải thẳng từ Supabase: nhanh hơn (không qua serverless
+ * function) và không phụ thuộc vào đường dẫn /api/blob.
+ */
+const SUPABASE_MEDIA_BASE = (
+  (import.meta.env.VITE_SUPABASE_URL as string | undefined) ||
+  'https://hkjvqanjrnbeidhksfyp.supabase.co'
+).replace(/\/+$/, '');
+
 export function resolveMediaUrl(value: string): string {
-  if (/^[0-9a-f]{32}$/.test(value)) return `/api/blob/${value}`;
+  if (/^[0-9a-f]{32}$/.test(value)) {
+    return `${SUPABASE_MEDIA_BASE}/storage/v1/object/public/room-media/${value}`;
+  }
   if (/^\/src\/assets\/images\/[a-zA-Z0-9._-]+$/.test(value)) return value;
   return '';
 }

@@ -66,16 +66,18 @@ export function createRoom(token: string, room: RoomInput): Promise<{room: Room;
   return requestJson('POST', '/api/rooms', token, room);
 }
 
+// Các endpoint sửa/xoá dùng đường dẫn 1 phần + query string
+// (/api/room?id=...) để chạy được với mọi cách route của Vercel.
 export function updateRoom(token: string, id: string, room: RoomInput): Promise<{room: Room; rooms: Room[]}> {
-  return requestJson('PUT', `/api/rooms/${encodeURIComponent(id)}`, token, room);
+  return requestJson('PUT', `/api/room?id=${encodeURIComponent(id)}`, token, room);
 }
 
 export function toggleRoomStatus(token: string, id: string, ok: boolean): Promise<{room: Room; rooms: Room[]}> {
-  return requestJson('PATCH', `/api/rooms/${encodeURIComponent(id)}/status`, token, {ok});
+  return requestJson('PATCH', `/api/room?id=${encodeURIComponent(id)}`, token, {ok});
 }
 
 export function deleteRoom(token: string, id: string): Promise<{rooms: Room[]}> {
-  return requestJson('DELETE', `/api/rooms/${encodeURIComponent(id)}`, token);
+  return requestJson('DELETE', `/api/room?id=${encodeURIComponent(id)}`, token);
 }
 
 export async function uploadMediaFile(

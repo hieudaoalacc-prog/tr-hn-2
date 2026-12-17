@@ -64,6 +64,14 @@ export default {
       return onUploadPost(makeCtx(request, env, ctx, {}));
     }
 
+    // Đường dẫn 1 phần: /api/room?id=<id> (khớp với cách gọi mới của frontend)
+    if (pathname === '/api/room') {
+      const id = url.searchParams.get('id') || '';
+      if (method === 'PUT') return onRoomPut(makeCtx(request, env, ctx, {id}));
+      if (method === 'PATCH') return onRoomStatusPatch(makeCtx(request, env, ctx, {id}));
+      if (method === 'DELETE') return onRoomDelete(makeCtx(request, env, ctx, {id}));
+    }
+
     const statusMatch = /^\/api\/rooms\/([^/]+)\/status$/.exec(pathname);
     if (statusMatch && method === 'PATCH') {
       return onRoomStatusPatch(

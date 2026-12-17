@@ -18,6 +18,14 @@ function getPath(req) {
   return new URL(req.url || '/', 'https://moithue.local').pathname.replace(/\/$/, '') || '/';
 }
 
+// Đọc tham số query string (Vercel đã parse sẵn vào req.query).
+function queryParam(req, name) {
+  const raw = req.query ? req.query[name] : undefined;
+  if (typeof raw === 'string') return raw;
+  if (Array.isArray(raw) && typeof raw[0] === 'string') return raw[0];
+  return '';
+}
+
 function supabaseConfig() {
   const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -152,7 +160,7 @@ export default async function handler(req, res) {
     const method = req.method || 'GET';
 
     if (path === '/api/blob' || path.startsWith('/api/blob/')) {
-      const id = path.split('/').pop();
+      const id = path === '/api/blob' ? queryParam(req, 'id') : path.split('/').pop();
       if (!mediaId(id)) return send(res, 404, {error: 'Không tìm thấy tệp.'});
       const {url} = supabaseConfig();
       res.writeHead(302, {Location: `${url}/storage/v1/object/public/room-media/${id}`});
@@ -203,6 +211,61 @@ export default async function handler(req, res) {
       const row = {...parsed.data, id: `${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`, description: parsed.data.desc, created_at: Date.now()}; delete row.desc;
       const created = await supabase('/rest/v1/rooms', {method: 'POST', headers: {'Content-Type': 'application/json', Prefer: 'return=representation'}, body: JSON.stringify(row)});
       return send(res, 201, {room: mapRoom(created[0]), rooms: await rooms(true)});
+    }
+
+    // Đường dẫn 1 phần: /api/room?id=<id>
+    // Dùng đường dẫn 1 phần để chắc chắn tới được function trên mọi
+    // cấu hình route của Vercel (route nhiều phần có thể không được đăng ký).
+    if (path === '/api/room') {
+      if (!requireAdmin(res, await isAdmin(req))) return;
+      const id = queryParam(req, 'id');
+      if (!id) return send(res, 400, {error: 'Thiếu mã phòng.'});
+
+      if (method === 'GET') {
+        const rows = await supabase(
+          `/rest/v1/rooms?id=eq.${encodeURIComponent(id)}&select=*&limit=1`,
+        );
+        if (!rows || !rows[0]) return send(res, 404, {error: 'Không tìm thấy phòng.'});
+        return send(res, 200, {room: mapRoom(rows[0])});
+      }
+
+      if (method === 'PATCH') {
+        const body = await readBody(req);
+        const data = typeof body === 'object' && !Buffer.isBuffer(body) ? body : JSON.parse(String(body || '{}'));
+        const updated = await supabase(`/rest/v1/rooms?id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: {'Content-Type': 'application/json', Prefer: 'return=representation'},
+          body: JSON.stringify({ok: Boolean(data.ok)}),
+        });
+        if (!updated[0]) return send(res, 404, {error: 'Không tìm thấy phòng.'});
+        return send(res, 200, {room: mapRoom(updated[0]), rooms: await rooms(true)});
+      }
+
+      if (method === 'PUT') {
+        const body = await readBody(req);
+        const parsed = roomInput(typeof body === 'object' && !Buffer.isBuffer(body) ? body : JSON.parse(String(body || '{}')));
+        if (parsed.error) return send(res, 400, {error: parsed.error});
+        const row = {...parsed.data, description: parsed.data.desc};
+        delete row.desc;
+        const updated = await supabase(`/rest/v1/rooms?id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: {'Content-Type': 'application/json', Prefer: 'return=representation'},
+          body: JSON.stringify(row),
+        });
+        if (!updated[0]) return send(res, 404, {error: 'Không tìm thấy phòng để cập nhật.'});
+        return send(res, 200, {room: mapRoom(updated[0]), rooms: await rooms(true)});
+      }
+
+      if (method === 'DELETE') {
+        const deleted = await supabase(`/rest/v1/rooms?id=eq.${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: {Prefer: 'return=representation'},
+        });
+        if (!deleted[0]) return send(res, 404, {error: 'Không tìm thấy phòng để xóa.'});
+        return send(res, 200, {rooms: await rooms(true)});
+      }
+
+      return send(res, 405, {error: 'Phương thức không được hỗ trợ.'});
     }
 
     const roomMatch = /^\/api\/rooms\/([^/]+)(?:\/(status))?$/.exec(path);

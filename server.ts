@@ -427,6 +427,70 @@ async function startServer() {
     res.json({rooms: filtered});
   });
 
+  // Đường dẫn 1 phần: /api/room?id=<id> (khớp với cách gọi mới của frontend)
+  app.all('/api/room', requireAdmin, (req, res) => {
+    const roomId = String(req.query.id || '');
+    const method = req.method.toUpperCase();
+    if (!roomId) {
+      res.status(400).json({error: 'Thiếu mã phòng.'});
+      return;
+    }
+    const rooms = ensureRoomsFile();
+    const idx = rooms.findIndex((r) => r.id === roomId);
+
+    if (method === 'GET') {
+      if (idx === -1) {
+        res.status(404).json({error: 'Không tìm thấy phòng.'});
+        return;
+      }
+      res.json({room: rooms[idx]});
+      return;
+    }
+
+    if (method === 'PATCH') {
+      if (idx === -1) {
+        res.status(404).json({error: 'Không tìm thấy phòng.'});
+        return;
+      }
+      const nextOk =
+        typeof req.body?.ok === 'boolean' ? req.body.ok : rooms[idx].ok === false;
+      rooms[idx] = {...rooms[idx], ok: nextOk};
+      writeRooms(rooms);
+      res.json({room: rooms[idx], rooms});
+      return;
+    }
+
+    if (method === 'PUT') {
+      const parsed = sanitizeRoomInput(req.body);
+      if (!parsed.ok) {
+        res.status(400).json({error: parsed.error});
+        return;
+      }
+      if (idx === -1) {
+        res.status(404).json({error: 'Không tìm thấy phòng để cập nhật.'});
+        return;
+      }
+      const updated: Room = {...rooms[idx], ...parsed.data, id: rooms[idx].id};
+      rooms[idx] = updated;
+      writeRooms(rooms);
+      res.json({room: updated, rooms});
+      return;
+    }
+
+    if (method === 'DELETE') {
+      const filtered = rooms.filter((r) => r.id !== roomId);
+      if (filtered.length === rooms.length) {
+        res.status(404).json({error: 'Không tìm thấy phòng để xóa.'});
+        return;
+      }
+      writeRooms(filtered);
+      res.json({rooms: filtered});
+      return;
+    }
+
+    res.status(405).json({error: 'Phương thức không được hỗ trợ.'});
+  });
+
   app.post(
     '/api/upload',
     requireAdmin,
