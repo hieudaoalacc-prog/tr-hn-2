@@ -69,7 +69,10 @@ Biến môi trường đang set trong Vercel (Settings → Environment Variables
 |---|---|
 | `SUPABASE_URL` | Địa chỉ dự án Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | Khoá truy cập DB từ server (KHÔNG đưa lên frontend) |
-| `SESSION_SECRET` | Khoá ký phiên đăng nhập quản trị |
+
+> Khoá ký phiên đăng nhập (`session_secret`) **không** nằm ở Vercel mà nằm trong bảng
+> `app_meta` của Supabase — do server tự sinh và lưu ở lần chạy đầu tiên.
+> Đừng xoá dòng `session_secret` trong `app_meta`, nếu không mọi phiên đăng nhập sẽ mất hiệu lực.
 
 ## 5. Cạm ơn đã đọc — ghi chú kỹ thuật cho người sửa code
 
