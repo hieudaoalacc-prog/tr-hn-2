@@ -62,15 +62,16 @@ export default function App() {
       setRooms(roomsData.rooms);
     } catch (err) {
       setRooms(INITIAL_ROOMS);
-      setLoadError(
+      setLoadError('');
+      showToast(
         err instanceof Error
-          ? `${err.message} Website đang hiển thị phòng mẫu trong khi hoàn tất kết nối dữ liệu.`
-          : 'Không thể tải danh sách phòng. Website đang hiển thị phòng mẫu.',
+          ? `${err.message} Đang hiển thị phòng mẫu.`
+          : 'Không thể tải danh sách phòng. Đang hiển thị phòng mẫu.',
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [showToast]);
 
   useEffect(() => {
     loadInitialData(null);
