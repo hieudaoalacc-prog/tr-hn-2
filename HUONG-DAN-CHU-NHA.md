@@ -49,7 +49,7 @@ Sửa code  →  git commit  →  git push (main)  →  Vercel tự build & depl
 ```
 
 Repo GitHub (nguồn deploy): <https://github.com/hieudaoalacc-prog/tr-hn-2>
-Dự án Vercel: <https://vercel.com/hieudao/tr-hn-2>
+Dự án Vercel: <https://vercel.com/hieudao/moithuephongtro>
 
 Biến môi trường đang set trong Vercel (Settings → Environment Variables):
 
