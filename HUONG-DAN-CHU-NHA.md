@@ -38,6 +38,12 @@ Supabase là nơi lưu toàn bộ dữ liệu. Bạn **không cần đụng vào
 - Bảng `app_meta` — thông tin nội bộ (mật khẩu quản trị đã băm, khoá phiên đăng nhập).
 - Bucket `room-media` (public) — nơi lưu ảnh/video của phòng.
 
+> **Dung lượng bucket `room-media`** (gói Supabase Free chỉ có **1 GB**):
+> tính từ dung lượng file trong bucket, không tính dung lượng database.
+> Web tự nén ảnh còn ~386 KB/ảnh nên 1 GB chứa được khoảng **2.500 ảnh (~500 phòng)**.
+> Xoá phòng sẽ xoá luôn ảnh nên dung lượng không bị rò rỉ.
+> *Đã dọn 27 file ảnh mồ côi (từ các phòng đã xoá trước đó) — bucket còn ~142 file / ~29 MB.*
+
 Để xem trực quan: <https://supabase.com/dashboard/project/hkjvqanjrnbeidhksfyp>
 
 - **Table Editor → `rooms`**: xem/sửa/xoá phòng trực tiếp bằng bảng.
