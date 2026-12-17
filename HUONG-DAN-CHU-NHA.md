@@ -1,6 +1,9 @@
 # Hướng dẫn dùng website Phòng trọ (Moithue)
 
-Trang đang chạy: **https://tr-hn-2.vercel.app**
+Trang đang chạy: **https://moithuephongtro.vercel.app**
+
+> Địa chỉ cũ `https://tr-hn-2.vercel.app` vẫn chạy bình thường (dùng làm dự phòng).
+> Tên miền riêng `moithuephongtro.com` **chưa được mua** nên chưa dùng được — xem mục 6.
 
 ## 1. Khách xem phòng
 
@@ -91,3 +94,26 @@ Sửa logic API thì nhớ sửa cả ba.
 npm run lint    # tsc --noEmit
 npm run build   # vite build
 ```
+
+## 6. Tên miền riêng `moithuephongtro.com` (chưa mua)
+
+Hiện tại web chạy ở địa chỉ miễn phí `https://moithuephongtro.vercel.app`.
+Tên miền `.com` **chưa được ai đăng ký** (tra cứu Verisign RDAP trả 404, whois báo "is available"), nên chưa thể trỏ DNS.
+
+Trong Vercel (Settings → Domains) vẫn còn 2 dòng `moithuephongtro.com` và `www.moithuephongtro.com` hiện **"Invalid Configuration"** — đây là **bình thường, không phải lỗi web**, chỉ là chờ có domain rồi trỏ DNS. Có thể xoá (nút `...` → Disconnect Domain) hoặc giữ nguyên cũng được.
+
+**Nếu sau này mua được domain**, làm đúng 3 việc:
+
+1. Vercel → Settings → Domains → Add Existing → thêm `moithuephongtro.com` và `www.moithuephongtro.com`
+   (đặt `moithuephongtro.com` làm chuyển hướng 308 sang `www.moithuephongtro.com`).
+2. Tại nhà cung cấp DNS của domain, tạo 2 bản ghi:
+
+   | Loại | Tên | Giá trị |
+   |---|---|---|
+   | A | `@` | `216.198.79.1` |
+   | CNAME | `www` | `3ab10b00ff087368.vercel-dns-017.com` |
+
+   (Giá trị CNAME có thể khác theo project — luôn lấy lại từ Vercel cho chính xác.)
+3. Chờ DNS lan truyền (10 phút – 24 giờ), Vercel sẽ tự cấp chứng thư SSL HTTPS.
+
+Giá tham khảo: `.com` ~$11.90/năm nếu mua trực tiếp trên Vercel.
