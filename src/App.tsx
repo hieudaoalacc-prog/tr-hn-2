@@ -8,7 +8,7 @@ import {Lightbox} from './components/Lightbox';
 import {RoomCard} from './components/RoomCard';
 import {RoomDetailModal} from './components/RoomDetailModal';
 import {RoomFormModal} from './components/RoomFormModal';
-import {TEL, type Room} from './types/room';
+import {INITIAL_ROOMS, TEL, type Room} from './types/room';
 import {
   ApiError,
   deleteRoom,
@@ -61,8 +61,11 @@ export default function App() {
       setSetupRequired(me.setupRequired);
       setRooms(roomsData.rooms);
     } catch (err) {
+      setRooms(INITIAL_ROOMS);
       setLoadError(
-        err instanceof Error ? err.message : 'Không thể tải danh sách phòng.',
+        err instanceof Error
+          ? `${err.message} Website đang hiển thị phòng mẫu trong khi hoàn tất kết nối dữ liệu.`
+          : 'Không thể tải danh sách phòng. Website đang hiển thị phòng mẫu.',
       );
     } finally {
       setLoading(false);
