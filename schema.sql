@@ -1,0 +1,57 @@
+-- Cloudflare D1 schema for Moithue
+
+CREATE TABLE IF NOT EXISTS rooms (
+  id TEXT PRIMARY KEY,
+  code TEXT NOT NULL,
+  addr TEXT NOT NULL,
+  dist TEXT NOT NULL DEFAULT '',
+  type TEXT NOT NULL DEFAULT 'Khép kín',
+  price INTEGER NOT NULL,
+  area TEXT NOT NULL DEFAULT '',
+  beds TEXT NOT NULL DEFAULT '',
+  wash TEXT NOT NULL DEFAULT '',
+  ev TEXT NOT NULL DEFAULT '',
+  pet TEXT NOT NULL DEFAULT '',
+  fur TEXT NOT NULL DEFAULT '[]',
+  ut TEXT NOT NULL DEFAULT '[]',
+  fee TEXT NOT NULL DEFAULT '',
+  desc TEXT NOT NULL DEFAULT '',
+  imgs TEXT NOT NULL DEFAULT '[]',
+  vid TEXT,
+  ok INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_rooms_created_at ON rooms(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS admin_auth (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  username TEXT NOT NULL,
+  salt TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS uploads (
+  id TEXT PRIMARY KEY,
+  object_key TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+  ip TEXT PRIMARY KEY,
+  count INTEGER NOT NULL DEFAULT 0,
+  lock_until INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS revoked_tokens (
+  jti TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS app_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);

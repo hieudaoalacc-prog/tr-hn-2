@@ -1,0 +1,6 @@
+{
+  "name": "Moithue — Phòng trọ cho thuê",
+  "description": "Nền tảng tìm kiếm, lọc và đăng tin quản lý phòng trọ cho thuê tại Hà Nội với thư viện ảnh và video trực tiếp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

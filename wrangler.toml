@@ -1,0 +1,19 @@
+name = "moithue"
+compatibility_date = "2025-04-01"
+pages_build_output_dir = "dist"
+
+# Khi dùng Cloudflare Pages qua GitHub Dashboard:
+# Bạn có thể gắn Binding trực tiếp trong Pages > Settings > Bindings:
+#   - D1 database: biến tên DB -> chọn database D1 của bạn
+#   - R2 bucket: biến tên MEDIA_BUCKET -> chọn bucket R2 của bạn
+#
+# Nếu dùng Wrangler CLI để deploy, bỏ comment bên dưới và thay database_id thực tế:
+#
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "moithue-db"
+# database_id = "YOUR_D1_DATABASE_ID"
+#
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "moithue-media"
