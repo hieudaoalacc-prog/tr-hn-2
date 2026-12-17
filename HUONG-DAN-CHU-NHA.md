@@ -24,6 +24,12 @@ Trên mỗi thẻ phòng (khi đã đăng nhập) có 3 nút:
 | **Đã thuê / Còn trống** | Đánh dấu phòng đã có người thuê (ẩn khỏi danh sách khách) |
 | **Xóa** | Bấm 1 lần → hiện chữ **"Xác nhận"** → bấm lần 2 nữa để xoá thật |
 
+> **Xoá phòng = xoá luôn ảnh.** Ảnh/video gắn với phòng sẽ bị xoá khỏi kho lưu trữ
+> (Supabase Storage → bucket `room-media`) ngay khi bấm xác nhận, nên dung lượng
+> không bị rò rỉ. Tương tự, khi bạn **gỡ một ảnh** trong lúc sửa phòng thì ảnh đó
+> cũng bị xoá khỏi kho. Ảnh cũ đã xoá trước đây (trước khi có tính năng này) thì
+> phải xoá tay trong Supabase → Storage → `room-media`.
+
 ## 3. Dữ liệu nằm ở đâu (Supabase)
 
 Supabase là nơi lưu toàn bộ dữ liệu. Bạn **không cần đụng vào nó** khi dùng hằng ngày.

@@ -367,3 +367,40 @@ export async function getUploadMeta(db: D1Database, id: string): Promise<UploadM
     .bind(id)
     .first<UploadMetaRow>();
 }
+
+export async function getUploadMetas(
+  db: D1Database,
+  ids: string[],
+): Promise<UploadMetaRow[]> {
+  await ensureDbReady(db);
+  if (!ids.length) return [];
+  const placeholders = ids.map(() => '?').join(',');
+  const res = await db
+    .prepare(
+      `SELECT id, object_key, mime, size, created_at FROM uploads WHERE id IN (${placeholders})`,
+    )
+    .bind(...ids)
+    .all<UploadMetaRow>();
+  return res.results || [];
+}
+
+export async function deleteUploadMetas(db: D1Database, ids: string[]): Promise<void> {
+  await ensureDbReady(db);
+  if (!ids.length) return;
+  const placeholders = ids.map(() => '?').join(',');
+  await db.prepare(`DELETE FROM uploads WHERE id IN (${placeholders})`).bind(...ids).run();
+}
+
+/** Ảnh/video đang gắn với một phòng (dùng để dọn file khi xoá hoặc gỡ ảnh). */
+export async function getRoomMedia(
+  db: D1Database,
+  id: string,
+): Promise<{imgs: string[]; vid: string | null}> {
+  await ensureDbReady(db);
+  const row = await db
+    .prepare('SELECT imgs, vid FROM rooms WHERE id = ?')
+    .bind(id)
+    .first<{imgs: string; vid: string | null}>();
+  if (!row) return {imgs: [], vid: null};
+  return {imgs: parseJsonArray(row.imgs), vid: row.vid || null};
+}

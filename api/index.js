@@ -126,6 +126,44 @@ function mapRoom(row) {
 
 function clean(value, max) { return String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max); }
 function mediaId(value) { return typeof value === 'string' && /^[0-9a-f]{32}$/.test(value); }
+
+const MEDIA_BUCKET = 'room-media';
+
+/**
+ * Xoá file ảnh/video trong Supabase Storage.
+ * Không ném lỗi: xoá phòng phải thành công dù file ảnh không còn hoặc không xoá được.
+ */
+async function deleteMediaFiles(ids) {
+  const list = array(ids).filter(mediaId);
+  if (!list.length) return 0;
+  const {url, key} = supabaseConfig();
+  let removed = 0;
+  await Promise.all(list.map(async (id) => {
+    try {
+      const response = await fetch(`${url}/storage/v1/object/${MEDIA_BUCKET}/${id}`, {
+        method: 'DELETE',
+        headers: {apikey: key, Authorization: `Bearer ${key}`},
+      });
+      if (response.ok || response.status === 404) removed += 1;
+    } catch {
+      // Bỏ qua: ưu tiên xoá phòng, không để lỗi file chặn việc xoá dữ liệu.
+    }
+  }));
+  return removed;
+}
+
+/**
+ * Danh sách id media bị gỡ khỏi phòng (xoá phòng, hoặc gỡ ảnh khi sửa phòng)
+ * -> những file này phải bị xoá khỏi storage để không rò rỉ dung lượng.
+ */
+function removedMedia(oldRoom, nextImgs, nextVid) {
+  const keep = new Set(array(nextImgs).filter(mediaId));
+  const removed = array(oldRoom?.imgs).filter(mediaId).filter((id) => !keep.has(id));
+  const oldVid = mediaId(oldRoom?.vid) ? oldRoom.vid : null;
+  const nextVidId = mediaId(nextVid) ? nextVid : null;
+  if (oldVid && oldVid !== nextVidId) removed.push(oldVid);
+  return removed;
+}
 function roomInput(body) {
   if (!body || typeof body !== 'object') return {error: 'Dữ liệu phòng không hợp lệ.'};
   const code = clean(body.code, 40), addr = clean(body.addr, 240), price = Math.round(Number(body.price) || 0);
@@ -245,6 +283,7 @@ export default async function handler(req, res) {
         const body = await readBody(req);
         const parsed = roomInput(typeof body === 'object' && !Buffer.isBuffer(body) ? body : JSON.parse(String(body || '{}')));
         if (parsed.error) return send(res, 400, {error: parsed.error});
+        const previous = await supabase(`/rest/v1/rooms?id=eq.${encodeURIComponent(id)}&select=imgs,vid&limit=1`);
         const row = {...parsed.data, description: parsed.data.desc};
         delete row.desc;
         const updated = await supabase(`/rest/v1/rooms?id=eq.${encodeURIComponent(id)}`, {
@@ -253,6 +292,7 @@ export default async function handler(req, res) {
           body: JSON.stringify(row),
         });
         if (!updated[0]) return send(res, 404, {error: 'Không tìm thấy phòng để cập nhật.'});
+        await deleteMediaFiles(removedMedia(previous?.[0], parsed.data.imgs, parsed.data.vid));
         return send(res, 200, {room: mapRoom(updated[0]), rooms: await rooms(true)});
       }
 
@@ -262,6 +302,7 @@ export default async function handler(req, res) {
           headers: {Prefer: 'return=representation'},
         });
         if (!deleted[0]) return send(res, 404, {error: 'Không tìm thấy phòng để xóa.'});
+        await deleteMediaFiles([...array(deleted[0].imgs), deleted[0].vid]);
         return send(res, 200, {rooms: await rooms(true)});
       }
 
@@ -281,14 +322,17 @@ export default async function handler(req, res) {
       if (method === 'PUT') {
         const body = await readBody(req); const parsed = roomInput(typeof body === 'object' && !Buffer.isBuffer(body) ? body : JSON.parse(String(body || '{}')));
         if (parsed.error) return send(res, 400, {error: parsed.error});
+        const previous = await supabase(`/rest/v1/rooms?id=eq.${encodeURIComponent(id)}&select=imgs,vid&limit=1`);
         const row = {...parsed.data, description: parsed.data.desc}; delete row.desc;
         const updated = await supabase(`/rest/v1/rooms?id=eq.${encodeURIComponent(id)}`, {method: 'PATCH', headers: {'Content-Type': 'application/json', Prefer: 'return=representation'}, body: JSON.stringify(row)});
         if (!updated[0]) return send(res, 404, {error: 'Không tìm thấy phòng để cập nhật.'});
+        await deleteMediaFiles(removedMedia(previous?.[0], parsed.data.imgs, parsed.data.vid));
         return send(res, 200, {room: mapRoom(updated[0]), rooms: await rooms(true)});
       }
       if (method === 'DELETE') {
         const deleted = await supabase(`/rest/v1/rooms?id=eq.${encodeURIComponent(id)}`, {method: 'DELETE', headers: {Prefer: 'return=representation'}});
         if (!deleted[0]) return send(res, 404, {error: 'Không tìm thấy phòng để xóa.'});
+        await deleteMediaFiles([...array(deleted[0].imgs), deleted[0].vid]);
         return send(res, 200, {rooms: await rooms(true)});
       }
     }

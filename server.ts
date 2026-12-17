@@ -82,6 +82,44 @@ function writeUploadIndex(index: Record<string, UploadMeta>): void {
   fs.renameSync(tempPath, UPLOAD_INDEX_FILE);
 }
 
+/**
+ * Xoá file ảnh/video trong thư mục uploads (và dọn index).
+ * Không ném lỗi: xoá phòng phải thành công dù file ảnh không còn.
+ */
+function deleteUploadFiles(ids: string[]): number {
+  const index = readUploadIndex();
+  let removed = 0;
+  for (const id of ids) {
+    const meta = index[id];
+    if (!meta) continue;
+    try {
+      const targetPath = path.resolve(UPLOADS_DIR, meta.filename);
+      if (targetPath.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(targetPath)) {
+        fs.unlinkSync(targetPath);
+      }
+    } catch {
+      // Bỏ qua: ưu tiên xoá phòng, không để lỗi file chặn việc xoá dữ liệu.
+    }
+    delete index[id];
+    removed += 1;
+  }
+  if (removed > 0) writeUploadIndex(index);
+  return removed;
+}
+
+/**
+ * Danh sách id media bị gỡ khỏi phòng (xoá phòng, hoặc gỡ ảnh khi sửa phòng)
+ * -> những file này phải bị xoá để không rò rỉ dung lượng.
+ */
+function removedMedia(oldRoom: Room | undefined, nextImgs?: string[], nextVid?: string | null): string[] {
+  const keep = new Set((nextImgs || []).map(String));
+  const removed = (oldRoom?.imgs || []).map(String).filter((id) => !keep.has(id));
+  const oldVid = oldRoom?.vid ? String(oldRoom.vid) : null;
+  const nextVidId = nextVid ? String(nextVid) : null;
+  if (oldVid && oldVid !== nextVidId) removed.push(oldVid);
+  return removed;
+}
+
 function readStoredAuth(): StoredAuth | null {
   if (!fs.existsSync(AUTH_FILE)) {
     return null;
@@ -418,12 +456,14 @@ async function startServer() {
   app.delete('/api/rooms/:id', requireAdmin, (req, res) => {
     const roomId = String(req.params.id || '');
     const rooms = ensureRoomsFile();
+    const target = rooms.find((r) => r.id === roomId);
     const filtered = rooms.filter((r) => r.id !== roomId);
     if (filtered.length === rooms.length) {
       res.status(404).json({error: 'Không tìm thấy phòng để xóa.'});
       return;
     }
     writeRooms(filtered);
+    deleteUploadFiles(removedMedia(target, [], null));
     res.json({rooms: filtered});
   });
 
@@ -470,9 +510,11 @@ async function startServer() {
         res.status(404).json({error: 'Không tìm thấy phòng để cập nhật.'});
         return;
       }
+      const previous = rooms[idx];
       const updated: Room = {...rooms[idx], ...parsed.data, id: rooms[idx].id};
       rooms[idx] = updated;
       writeRooms(rooms);
+      deleteUploadFiles(removedMedia(previous, parsed.data.imgs, parsed.data.vid));
       res.json({room: updated, rooms});
       return;
     }
@@ -484,6 +526,7 @@ async function startServer() {
         return;
       }
       writeRooms(filtered);
+      deleteUploadFiles(removedMedia(rooms[idx], [], null));
       res.json({rooms: filtered});
       return;
     }
