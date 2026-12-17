@@ -42,6 +42,7 @@ export interface R2Bucket {
 }
 
 export interface Env {
+  ASSETS?: {fetch(request: Request): Promise<Response>};
   DB?: D1Database;
   MEDIA_BUCKET?: R2Bucket;
   ADMIN_PASSCODE?: string;

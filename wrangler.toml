@@ -1,13 +1,21 @@
 name = "moithue"
+main = "functions/worker.ts"
 compatibility_date = "2025-04-01"
-pages_build_output_dir = "dist"
 
-# Khi dùng Cloudflare Pages qua GitHub Dashboard:
-# Bạn có thể gắn Binding trực tiếp trong Pages > Settings > Bindings:
-#   - D1 database: biến tên DB -> chọn database D1 của bạn
-#   - R2 bucket: biến tên MEDIA_BUCKET -> chọn bucket R2 của bạn
+[build]
+command = "npm run build"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/_blob/*"]
+
+# Gắn Binding trong Cloudflare Worker > Settings > Variables and Secrets / Bindings:
+#   - D1 database: biến tên DB -> database D1 của bạn
+#   - R2 bucket: biến tên MEDIA_BUCKET -> bucket R2 của bạn
 #
-# Nếu dùng Wrangler CLI để deploy, bỏ comment bên dưới và thay database_id thực tế:
+# Hoặc nếu deploy bằng Wrangler CLI, bỏ comment bên dưới và điền database_id thực tế:
 #
 # [[d1_databases]]
 # binding = "DB"
